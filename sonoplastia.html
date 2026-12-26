@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonoplastia</title>
+<style>
+:root{
+  --fundo:#12151b;--superficie:#1a1f28;--alta:#252c38;--texto:#eef1f6;--texto-2:#a9b3c4;--linha:#323b4a;
+  --marca:#86b6ff;--sobre-marca:#0b1730;--toca:#6fd39a;--perigo:#ff8d86;--perigo-f:#4a1d20;
+  --e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:24px;--e6:40px;--canto:10px;
+  --num:Bahnschrift,"DIN Alternate","Roboto Condensed","Arial Narrow",sans-serif;
+  color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--fundo);color:var(--texto);font:16px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;display:flex;flex-direction:column}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--alta);border:1px solid transparent;border-radius:var(--canto);padding:var(--e2) var(--e3);cursor:pointer;min-height:40px}
+button:hover{border-color:var(--marca)}
+button:disabled{opacity:.45;cursor:default;border-color:transparent}
+:focus-visible{outline:3px solid var(--marca);outline-offset:2px}
+button.liso{background:none}
+button.forte{background:var(--marca);color:var(--sobre-marca);font-weight:600}
+button.perigo{background:var(--perigo-f);color:#ffd9d6}
+input[type=text],input[type=number],select{background:var(--fundo);border:1px solid var(--linha);border-radius:var(--canto);padding:var(--e2) var(--e3);min-height:40px;width:100%}
+input[type=range]{accent-color:var(--marca)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
+[hidden]{display:none!important}
+h2{font-size:16px;margin:0;font-weight:600}
+.apoio{color:var(--texto-2);font-size:14px}
+kbd{font:600 13px var(--num);border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.75}
+
+header{display:flex;align-items:center;gap:var(--e3);padding:var(--e3) var(--e4);border-bottom:1px solid var(--linha);flex-wrap:wrap}
+header select{width:auto;max-width:320px;font-size:18px;font-weight:600;background:none;border-color:transparent;text-overflow:ellipsis}
+header select:hover{border-color:var(--linha)}
+header option{background:var(--superficie)}
+.empurra{flex:1}
+.seg{display:flex;background:var(--superficie);border-radius:var(--canto)}
+.seg button{background:none;color:var(--texto-2)}
+.seg button[aria-pressed=true]{background:var(--alta);color:var(--texto);font-weight:600}
+.vol{display:flex;align-items:center;gap:var(--e2);font-size:14px;color:var(--texto-2)}
+.vol input{width:110px}
+#aviso{background:var(--perigo-f);padding:var(--e2) var(--e4);font-size:15px}
+
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr) auto}
+#roteiro{overflow:auto;padding:0 var(--e4) var(--e5)}
+.topo{position:sticky;top:0;background:var(--fundo);display:flex;align-items:center;gap:var(--e2);padding:var(--e3) 0;z-index:2}
+#lista{list-style:none;margin:0;padding:0}
+.cena{color:var(--texto-2);font-size:15px;padding:var(--e4) var(--e2) var(--e1)}
+.som{display:grid;grid-template-columns:44px minmax(0,1.3fr) minmax(0,1fr) auto;gap:var(--e3);align-items:center;padding:var(--e3) var(--e2);border-bottom:1px solid var(--linha);cursor:pointer}
+.som:hover{background:var(--superficie)}
+.som .n{font:600 24px var(--num);color:var(--texto-2);text-align:center;font-variant-numeric:tabular-nums}
+.som .deixa{font-size:17px;overflow-wrap:anywhere}
+.som .nome{font-weight:600;overflow-wrap:anywhere}
+.som.foi{color:var(--texto-2)}
+.som.prox{background:var(--alta);border-radius:var(--canto);border-color:transparent}
+.som.prox .n{color:var(--marca)}
+.som.tocando .n{color:var(--toca)}
+.som.erro .det{color:var(--perigo)}
+.som.alvo{box-shadow:inset 0 3px var(--marca)}
+.acoes{display:flex;gap:2px}
+.acoes button{padding:var(--e2);background:none;min-height:36px}
+body:not(.edita) .so-edita{display:none!important}
+.vazio{padding:var(--e6) var(--e4);text-align:center;color:var(--texto-2)}
+.vazio p{margin:0 0 var(--e4)}
+
+#mesa{border-left:1px solid var(--linha);padding:var(--e4);display:flex;flex-direction:column;gap:var(--e4);overflow:auto}
+#prox .linha{font-size:22px;line-height:1.3;margin:var(--e1) 0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#prox .corta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#go,.paradas{flex:none}
+#go{background:var(--marca);color:var(--sobre-marca);font:700 64px/1 var(--num);min-height:150px;width:100%;border-radius:16px}
+#go small{display:block;font:600 15px "Segoe UI",system-ui,sans-serif;margin-top:var(--e2)}
+#go:active{filter:brightness(1.2)}
+.paradas{display:grid;grid-template-columns:1fr 1fr;gap:var(--e2)}
+.paradas button{min-height:52px}
+#tocando{display:flex;flex-direction:column;gap:var(--e2)}
+.voz{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:var(--e2);align-items:center}
+.voz .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.voz .r{font:600 18px var(--num);font-variant-numeric:tabular-nums;color:var(--toca)}
+.voz button{padding:var(--e1) var(--e2);min-height:34px;font-size:14px}
+.voz .bar{grid-column:1/-1;height:4px;background:var(--alta);border-radius:2px;overflow:hidden}
+.voz .bar i{display:block;height:100%;width:100%;background:var(--toca);transform-origin:left;transform:scaleX(0)}
+
+#coringas{grid-column:1/-1;border-top:1px solid var(--linha);padding:var(--e3) var(--e4) var(--e4);background:var(--superficie)}
+#coringas .cab{display:flex;align-items:center;gap:var(--e4);margin-bottom:var(--e2);flex-wrap:wrap}
+#pads{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--e2);max-height:172px;overflow:auto;padding:3px}
+.pad{position:relative;display:flex}
+.pad>button:first-child{flex:1;min-width:0;min-height:52px;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:var(--e2)}
+.pad span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad.on>button:first-child{background:var(--toca);color:#08251a;font-weight:600}
+.pad .ed{background:none;padding:var(--e2)}
+
+body.foco #roteiro{display:none}
+body.foco main{grid-template-columns:minmax(0,1fr)}
+body.foco #mesa{border:0;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);grid-template-rows:1fr auto;gap:var(--e4) var(--e6);padding:var(--e5) var(--e6)}
+body.foco #prox{align-self:center;order:0}
+body.foco #prox .linha{font-size:clamp(28px,4vw,56px);line-height:1.15;margin:var(--e3) 0}
+body.foco #go{min-height:220px;height:100%;font-size:110px;order:1}
+body.foco #tocando{order:2}
+body.foco .paradas{order:3;align-self:end}
+
+dialog{background:var(--superficie);color:var(--texto);border:1px solid var(--linha);border-radius:16px;padding:var(--e5);width:min(560px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:20px;margin-bottom:var(--e4)}
+.campo{display:block;margin-bottom:var(--e4)}
+.campo>span{display:block;font-size:14px;color:var(--texto-2);margin-bottom:var(--e1)}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--e4)}
+.check{display:flex;gap:var(--e2);align-items:center;margin-bottom:var(--e4);min-height:32px}
+.check input{width:20px;height:20px;accent-color:var(--marca)}
+.pe{display:flex;gap:var(--e2);flex-wrap:wrap}
+.pilha{display:flex;flex-direction:column;gap:var(--e2)}
+.pilha button{text-align:left}
+#toast{position:fixed;left:50%;top:72px;transform:translateX(-50%);background:var(--texto);color:var(--fundo);border-radius:var(--canto);padding:var(--e2) var(--e4);display:flex;gap:var(--e3);align-items:center;z-index:9;max-width:calc(100vw - 24px)}
+#toast button{background:none;color:#174ea6;font-weight:600;padding:0 var(--e2)}
+body.solta::after{content:"Solte os áudios para adicionar ao roteiro";position:fixed;inset:12px;border:3px dashed var(--marca);border-radius:16px;background:#12151be6;display:grid;place-items:center;font-size:24px;z-index:8;pointer-events:none}
+
+@media(max-height:720px) and (min-width:901px){#go{min-height:110px}#pads{max-height:116px}}
+@media(max-width:900px){
+  header{padding:var(--e2)}
+  .empurra{display:none}
+  header select{max-width:calc(100vw - 80px)}
+  main,body.foco main{display:flex;flex-direction:column;overflow:auto}
+  #roteiro{overflow:visible;flex:none;order:2}
+  .topo{position:static;flex-wrap:wrap}
+  #mesa,body.foco #mesa{display:flex;order:0;border:0;padding:var(--e3);flex:none;position:sticky;top:0;background:var(--fundo);z-index:3;gap:var(--e2);border-bottom:1px solid var(--linha);overflow:visible}
+  #go,body.foco #go{min-height:96px;height:auto;font-size:52px}
+  #prox .linha{font-size:20px;margin:0}
+  #tocando{max-height:110px;overflow:auto}
+  #coringas{order:1;flex:none}
+  #pads{grid-template-columns:repeat(2,minmax(0,1fr));max-height:180px}
+  .som{grid-template-columns:36px minmax(0,1fr)}
+  .som .corpo2,.som .acoes{grid-column:2}
+}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body class="edita">
+<svg hidden><defs>
+<symbol id="i-lapis" viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/></symbol>
+<symbol id="i-cima" viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></symbol>
+<symbol id="i-baixo" viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</defs></svg>
+
+<header>
+  <select id="pecas" aria-label="Peça"></select>
+  <button class="liso" id="b-menu" aria-label="Peças e backup" title="Peças e backup"><svg><use href="#i-menu"/></svg></button>
+  <div class="empurra"></div>
+  <div class="seg" role="group" aria-label="Modo">
+    <button id="m-edita">Montar</button><button id="m-opera">Operar</button>
+  </div>
+  <div class="seg" role="group" aria-label="Visual">
+    <button id="v-lista">Roteiro</button><button id="v-foco">Foco</button>
+  </div>
+  <label class="vol">Volume geral <input type="range" id="mestre" min="0" max="100"></label>
+</header>
+<div id="aviso" role="alert" hidden></div>
+
+<main>
+  <section id="roteiro" aria-label="Roteiro de sons">
+    <div class="topo">
+      <h2>Roteiro</h2><span class="apoio" id="conta"></span><div class="empurra"></div>
+      <button class="liso" id="b-inicio">Voltar ao início</button>
+      <button class="so-edita" id="b-som">Novo som</button>
+      <button class="forte so-edita" id="b-arqs">Adicionar áudios</button>
+    </div>
+    <ol id="lista"></ol>
+  </section>
+  <section id="mesa" aria-label="Operação">
+    <div id="prox" aria-live="polite"></div>
+    <button id="go">GO<small>barra de espaço</small></button>
+    <div class="paradas">
+      <button id="b-fade">Sair suave <kbd>F</kbd></button>
+      <button id="b-panico" class="perigo">Silenciar tudo <kbd>Esc</kbd></button>
+    </div>
+    <div id="tocando"></div>
+  </section>
+  <section id="coringas" aria-label="Sons coringa">
+    <div class="cab"><h2>Coringas</h2>
+      <label class="vol">Volume <input type="range" id="volcor" min="0" max="100"></label>
+      <button class="liso so-edita" id="b-pad">Adicionar coringa</button></div>
+    <div id="pads"></div>
+  </section>
+</main>
+
+<dialog id="d-som"><form method="dialog">
+  <h2 id="ds-tit"></h2>
+  <label class="campo"><span>Nome</span><input type="text" id="f-nome" maxlength="120"></label>
+  <div id="so-cue">
+    <label class="campo"><span>Deixa: o que acontece em cena na hora do som</span><input type="text" id="f-deixa" maxlength="300" placeholder="Maria fecha a porta"></label>
+    <label class="campo"><span>Cena</span><input type="text" id="f-cena" maxlength="80" placeholder="Cena 1, a sala"></label>
+  </div>
+  <label class="campo"><span>Som</span><select id="f-src"></select></label>
+  <p style="margin:0 0 16px"><button type="button" id="f-arq">Escolher arquivo de áudio</button></p>
+  <div id="so-audio">
+    <label class="campo"><span>Volume: <b id="f-volt"></b></span><input type="range" id="f-vol" min="0" max="100" style="width:100%"></label>
+    <label class="check"><input type="checkbox" id="f-loop">Repetir até eu parar</label>
+    <label class="check" id="l-troca"><input type="checkbox" id="f-troca">Ao entrar, tirar os sons anteriores do roteiro</label>
+  </div>
+  <div class="dupla">
+    <label class="campo" id="l-in"><span>Entrada suave (segundos)</span><input type="number" id="f-in" min="0" max="60" step="0.5"></label>
+    <label class="campo"><span>Saída suave (segundos)</span><input type="number" id="f-out" min="0" max="60" step="0.5"></label>
+  </div>
+  <div class="pe"><button type="button" id="f-ouvir">Ouvir</button><button type="button" id="f-del" class="perigo">Excluir</button>
+  <div class="empurra"></div><button type="button" id="f-cancela" class="liso">Cancelar</button><button type="button" id="f-salva" class="forte">Salvar som</button></div>
+</form></dialog>
+
+<dialog id="d-menu">
+  <h2>Peças e backup</h2>
+  <label class="campo"><span>Nome desta peça</span><input type="text" id="p-nome" maxlength="100"></label>
+  <div class="pilha">
+    <button id="p-nova">Criar nova peça</button>
+    <button id="p-exp">Baixar backup de tudo</button>
+    <button id="p-imp">Restaurar um backup</button>
+    <button id="p-del" class="perigo">Excluir esta peça</button>
+  </div>
+  <p class="apoio">As peças ficam salvas só neste navegador, neste computador. Baixe um backup depois de montar cada peça.</p>
+  <div class="pe"><div class="empurra"></div><button id="p-fecha" class="forte">Fechar</button></div>
+</dialog>
+
+<dialog id="d-conf"><h2 id="c-t"></h2><p id="c-p"></p>
+<div class="pe"><div class="empurra"></div><button id="c-nao" class="liso">Cancelar</button><button id="c-sim" class="perigo"></button></div></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="arqs" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" multiple hidden>
+<input type="file" id="arq1" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.aac" hidden>
+<input type="file" id="arqb" accept=".sonoplastia" hidden>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id), novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const tempo=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+
+/* ---------- ONDE FICAM OS DADOS: banco do próprio navegador (IndexedDB) ---------- */
+let db=null; const mem={pecas:new Map,audios:new Map,conf:new Map};
+const abrir=()=>new Promise((ok,no)=>{const r=indexedDB.open('sonoplastia',1);
+  r.onupgradeneeded=()=>['pecas','audios','conf'].forEach(n=>r.result.createObjectStore(n));
+  r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+function op(loja,modo,fn){return new Promise((ok,no)=>{const t=db.transaction(loja,modo),r=fn(t.objectStore(loja));
+  t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error||r.error)})}
+const ler=(l,k)=>db?op(l,'readonly',s=>s.get(k)):Promise.resolve(mem[l].get(k));
+const chaves=l=>db?op(l,'readonly',s=>s.getAllKeys()):Promise.resolve([...mem[l].keys()]);
+const todos=l=>db?op(l,'readonly',s=>s.getAll()):Promise.resolve([...mem[l].values()]);
+const gravar=(l,k,v)=>db?op(l,'readwrite',s=>s.put(v,k)):(mem[l].set(k,v),Promise.resolve());
+const apagar=(l,k)=>db?op(l,'readwrite',s=>s.delete(k)):(mem[l].delete(k),Promise.resolve());
+
+/* ---------- Sons provisórios, gerados por cálculo (sem direitos de terceiros) ---------- */
+const SR=44100, R=()=>Math.random()*2-1, cria=s=>[0,1].map(()=>new Float32Array(Math.floor(s*SR)));
+function norma(c,p=.8){let m=1e-6;for(const a of c)for(const v of a)if(Math.abs(v)>m)m=Math.abs(v);for(const a of c)for(let i=0;i<a.length;i++)a[i]*=p/m;return c}
+function emenda(c,s){const x=Math.floor(s*SR);return c.map(a=>{const n=a.length-x,o=a.slice(0,n);for(let i=0;i<x;i++){const t=i/x;o[i]=a[i]*Math.sqrt(t)+a[n+i]*Math.sqrt(1-t)}return o})}
+const lp=f=>{const k=1-Math.exp(-2*Math.PI*f/SR);let y=0;return x=>y+=k*(x-y)};
+function batida(c,t,dur,fn,pan=0){const a=Math.floor(t*SR),n=Math.floor(dur*SR);for(let i=0;i<n&&a+i<c[0].length;i++){const v=fn(i/SR);c[0][a+i]+=v*(1-pan*.6);c[1][a+i]+=v*(1+pan*.6)}}
+const sino=(f,d)=>t=>[[.5,.5,1],[1,1,.8],[1.19,.5,.6],[1.5,.35,.5],[2,.5,.4],[2.74,.3,.25],[4.1,.15,.12]].reduce((s,[m,g,k])=>s+g*Math.sin(2*Math.PI*f*m*t)*Math.exp(-t/(d*k)),0)*Math.min(1,t*500);
+function sinal(n){const c=cria(n*1.6+3.4);for(let i=0;i<n;i++)batida(c,i*1.6,5,sino(660,2));return norma(c)}
+const G={
+ sinal1:['1º sinal',0,()=>sinal(1)], sinal2:['2º sinal',0,()=>sinal(2)], sinal3:['3º sinal',0,()=>sinal(3)],
+ chuva:['Chuva',1,()=>{const c=cria(13);for(const a of c){const l=lp(6500),h=lp(500);for(let i=0;i<a.length;i++){const x=l(R());a[i]=(x-h(x))*.35}}
+  for(let k=0;k<1500;k++){const f=1500+Math.random()*4000,g=Math.random()**3*.3;batida(c,Math.random()*13,.02,t=>g*Math.sin(2*Math.PI*f*t)*Math.exp(-t*300),R())}return norma(emenda(c,1),.5)}],
+ trovao:['Trovão',0,()=>{const c=cria(8),b=Array.from({length:9},(_,i)=>[i?Math.random()*3.5:0.05,.3+Math.random()*.7,.4+Math.random()*1.1]);
+  for(const a of c){const l=lp(130),l2=lp(300),e2=lp(2500);for(let i=0;i<a.length;i++){const t=i/SR;let e=0;for(const[q,g,d]of b)if(t>q)e+=g*Math.min(1,(t-q)*25)*Math.exp(-(t-q)/d);
+   a[i]=(l2(l(R()))*6*e+e2(R())*.5*Math.exp(-Math.max(0,t-.05)*7)*(t>.05?1:0))*Math.min(1,(8-t))}}return norma(c,.95)}],
+ vento:['Vento',1,()=>{const c=cria(18);c.forEach((a,k)=>{let y=0,z=0;for(let i=0;i<a.length;i++){const t=i/SR,m=.5+.3*Math.sin(2*Math.PI*t/8+k)+.2*Math.sin(2*Math.PI*t/3.2+k*2),f=2*Math.sin(Math.PI*(250+650*m)/SR);z+=f*(R()-y-.12*z);y+=f*z;a[i]=z*(.25+m*m)}});return norma(emenda(c,2),.6)}],
+ mar:['Mar',1,()=>{const c=cria(18);c.forEach((a,k)=>{const l=lp(900),h=lp(5000);for(let i=0;i<a.length;i++){const t=i/SR,p=((t+k*.3)%8)/8,e=p<.35?(p/.35)**2:Math.exp(-(p-.35)*5);a[i]=l(R())*(.3+e)+h(R())*.35*e*e}});return norma(emenda(c,2),.6)}],
+ grilos:['Grilos',1,()=>{const c=cria(8);for(const[f,per,g,p]of[[4300,.8,.5,-.6],[4750,1,.35,.5],[5100,1.6,.2,.9]])for(let t=.05;t<7.7;t+=per)for(let j=0;j<3;j++)batida(c,t+j*.045,.035,x=>g*Math.sin(2*Math.PI*f*x)*Math.sin(Math.PI*x/.035),p);return norma(c,.35)}],
+ fogo:['Fogueira',1,()=>{const c=cria(11);for(const a of c){const l=lp(250);for(let i=0;i<a.length;i++)a[i]=l(R())*.5}for(let k=0;k<170;k++){const g=Math.random()**2,d=200+Math.random()*900;batida(c,Math.random()*11,.03,t=>g*R()*Math.exp(-t*d),R())}return norma(emenda(c,1),.6)}],
+ batidas:['Batidas',0,()=>{const c=cria(1.8);[0,.28,.56].forEach(q=>batida(c,q+.02,.4,t=>(Math.sin(2*Math.PI*140*t)*Math.exp(-t*28)+.6*Math.sin(2*Math.PI*310*t)*Math.exp(-t*45)+.4*R()*Math.exp(-t*160))));return norma(c,.9)}],
+ campainha:['Campainha',0,()=>{const c=cria(3.4);const s=f=>t=>(Math.sin(2*Math.PI*f*t)+.3*Math.sin(4*Math.PI*f*t))*Math.exp(-t*2.2)*Math.min(1,t*400);batida(c,.02,2.5,s(659));batida(c,.65,2.7,s(523));return norma(c,.7)}],
+ telefone:['Telefone',1,()=>{const c=cria(4);for(let k=0;k<44;k++)batida(c,.02+k*.045,.35,t=>(Math.sin(2*Math.PI*(k%2?1180:1420)*t)+.4*Math.sin(2*Math.PI*(k%2?3100:3700)*t))*Math.exp(-t*14)*Math.min(1,t*900));return norma(c,.55)}],
+ aplausos:['Aplausos',0,()=>{const c=cria(9);for(let p=0;p<70;p++){const per=.2+Math.random()*.12,pan=R(),g=.3+Math.random()*.7,ini=Math.random()*.9,fim=5+Math.random()*3.5;for(let t=ini;t<fim;t+=per*(.93+Math.random()*.14)){const l=lp(1200+Math.random()*2500),h=lp(500),k=g*Math.min(1,(fim-t)/1.5);batida(c,t,.035,x=>{const v=l(R());return k*(v-h(v))*Math.exp(-x*130)},pan)}}return norma(c,.75)}]
+};
+const PADS0=['sinal1','sinal2','sinal3','chuva','trovao','vento','mar','grilos','fogo','batidas','campainha','telefone','aplausos'];
+
+/* ---------- Motor de áudio ---------- */
+let ctx,busMestre,busRot,busPad,geracao=0; const vozes=new Set, cache=new Map, urls=new Map;
+const LONGO=60; // acima disso o áudio toca direto do arquivo, para não encher a memória
+function motor(){
+  if(ctx)return ctx; ctx=new (window.AudioContext||webkitAudioContext)({latencyHint:'interactive'});
+  busMestre=ctx.createGain();const lim=ctx.createDynamicsCompressor();lim.threshold.value=-2;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=.002;lim.release.value=.1;
+  busRot=ctx.createGain();busPad=ctx.createGain();busRot.connect(busMestre);busPad.connect(busMestre);busMestre.connect(lim).connect(ctx.destination);
+  busMestre.gain.value=(conf.mestre/100)**2;busPad.gain.value=(conf.volcor/100)**2;return ctx}
+function carregar(src){
+  if(!cache.has(src)){const p=(async()=>{motor();
+    if(src.startsWith('gen:')){const g=G[src.slice(4)];await new Promise(r=>setTimeout(r));const c=g[2](),b=ctx.createBuffer(2,c[0].length,SR);c.forEach((a,i)=>b.copyToChannel(a,i));return{buf:b,dur:b.duration}}
+    const a=await ler('audios',src.slice(4)); if(!a)throw Error('arquivo não encontrado');
+    if(a.dur>LONGO){if(!urls.has(src))urls.set(src,URL.createObjectURL(a.blob));return{url:urls.get(src),dur:a.dur}}
+    const b=await ctx.decodeAudioData(await a.blob.arrayBuffer());return{buf:b,dur:b.duration}})();
+    cache.set(src,p);p.catch(()=>cache.delete(src))}
+  return cache.get(src)}
+async function tocar(o){ // o:{id,tipo,nome,src,vol,loop,in,out}
+  const g0=geracao; motor(); const [a]=await Promise.all([carregar(o.src),ctx.state==='running'?0:ctx.resume()]);
+  if(g0!==geracao)return null;
+  const v={...o,dur:a.dur,saindo:false,g:ctx.createGain()},alvo=(o.vol/100)**2,t=ctx.currentTime;
+  if(a.buf){v.no=ctx.createBufferSource();v.no.buffer=a.buf;v.no.loop=!!o.loop;v.no.connect(v.g);v.no.onended=()=>fim(v)}
+  else{v.el=new Audio(a.url);v.el.loop=!!o.loop;v.no=ctx.createMediaElementSource(v.el);v.no.connect(v.g);v.el.onended=()=>fim(v);v.el.onerror=()=>{fim(v);falha(o,'o arquivo não pôde ser lido')}}
+  v.g.connect(o.tipo==='pad'?busPad:busRot);
+  if(o.in>0){v.g.gain.setValueAtTime(0,t);v.g.gain.linearRampToValueAtTime(alvo,t+o.in)}else v.g.gain.value=alvo;
+  v.t0=t; vozes.add(v); if(a.buf)v.no.start();else try{await v.el.play()}catch(e){if(!v.fim){fim(v);throw e}}
+  pintarVozes();return v}
+function pos(v){const p=v.el?v.el.currentTime:ctx.currentTime-v.t0;return v.loop?p%v.dur:Math.min(p,v.dur)}
+function parar(v,s){if(v.fim||v.saindo&&s>.2)return;v.saindo=true;const t=ctx.currentTime,g=v.g.gain,x=g.value;g.cancelScheduledValues(t);g.setValueAtTime(x,t);g.linearRampToValueAtTime(0,t+Math.max(.03,s));
+  clearTimeout(v.tm);v.tm=setTimeout(()=>fim(v),Math.max(.03,s)*1000+60);pintarVozes()}
+function fim(v){if(v.fim)return;v.fim=true;clearTimeout(v.tm);try{v.el?v.el.pause():v.no.stop()}catch{}v.g.disconnect();vozes.delete(v);if(v.aoFim)v.aoFim();pintarVozes()}
+function pararTudo(s){if(s<.2)geracao++;for(const v of[...vozes])parar(v,s)}
+function falha(o,m){console.error(o,m);avisar(`"${o.nome}" não tocou: ${m}. Escolha o arquivo de novo em Montar.`)}
+
+/* ---------- Estado ---------- */
+let pecas=[],peca=null,ponteiro=0,ultimoGo=-1e9,erros=new Set;
+const conf={mestre:85,volcor:75,atual:null,pads:null,foco:false};
+const salvarPeca=()=>persistir(()=>gravar('pecas',peca.id,peca)), salvarConf=()=>persistir(()=>gravar('conf','conf',{...conf}));
+async function persistir(f){try{await f();return true}catch(e){console.error(e);alerta(e&&e.name==='QuotaExceededError'?'Sem espaço para salvar. Libere espaço no computador ou use áudios menores.':'Não consegui salvar a última mudança. Baixe um backup e recarregue a página.');return false}}
+function alerta(t){$('aviso').textContent=t;$('aviso').hidden=false}
+let tt;function avisar(t,rot,fn){const e=$('toast');e.textContent=t;if(rot){const b=document.createElement('button');b.textContent=rot;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,rot?8000:5000)}
+const cue=o=>({id:novoId(),nome:'',deixa:'',cena:'',src:'gen:chuva',vol:80,loop:false,troca:false,in:0,out:2,dur:0,...o});
+function exemplo(){return{id:novoId(),nome:'Noite de temporal (exemplo)',criada:Date.now(),cues:[
+ cue({nome:'Terceiro sinal',deixa:'Casa cheia, produção libera',cena:'Abertura',src:'gen:sinal3'}),
+ cue({nome:'Chuva na janela',deixa:'Luz da plateia apaga',cena:'Abertura',src:'gen:chuva',loop:true,in:4,out:4,vol:70}),
+ cue({nome:'Trovão',deixa:'Helena: "Ele não volta mais."',cena:'Cena 1, a sala',src:'gen:trovao'}),
+ cue({nome:'Batem na porta',deixa:'Helena apaga a vela',cena:'Cena 1, a sala',src:'gen:batidas'}),
+ cue({nome:'Chuva sai',deixa:'Helena abre a porta',cena:'Cena 1, a sala',src:'parar',out:5}),
+ cue({nome:'Noite no quintal',deixa:'Luz azul no fundo',cena:'Cena 2, o quintal',src:'gen:grilos',loop:true,in:3,out:3,troca:true}),
+ cue({nome:'Aplausos',deixa:'Blackout final',cena:'Fim',src:'gen:aplausos',troca:true})]}}
+
+/* ---------- Telas ---------- */
+const durDe=c=>c.dur?tempo(c.dur):'';
+function detalhe(c){if(c.src==='parar')return`Tira os sons em ${c.out} s`;return[c.loop?'repete':durDe(c),c.in?`entra em ${c.in} s`:'',c.troca?'tira os anteriores':''].filter(Boolean).join(', ')||'toca uma vez'}
+function pintar(){
+  $('pecas').innerHTML=pecas.map(p=>`<option value="${p.id}" ${p===peca?'selected':''}>${esc(p.nome)}</option>`).join('');
+  const c=peca.cues;ponteiro=Math.min(ponteiro,c.length);$('conta').textContent=c.length?c.length+(c.length>1?' sons':' som'):'';
+  let cena=null,h='';
+  c.forEach((x,i)=>{if(x.cena!==cena){cena=x.cena;if(cena)h+=`<li class="cena">${esc(cena)}</li>`}
+   h+=`<li class="som ${i<ponteiro?'foi':''} ${i===ponteiro?'prox':''} ${erros.has(x.id)?'erro':''}" data-i="${i}" data-id="${x.id}" ${document.body.classList.contains('edita')?'draggable="true"':''} title="Clique para deixar como próximo">
+   <span class="n">${i+1}</span><div class="deixa">${x.deixa?esc(x.deixa):'<span class="apoio">Sem deixa</span>'}</div>
+   <div class="corpo2"><div class="nome">${esc(x.nome)}</div><div class="apoio det">${erros.has(x.id)?'Áudio com problema, escolha de novo':esc(detalhe(x))}</div></div>
+   <div class="acoes so-edita"><button data-a="cima" aria-label="Subir ${esc(x.nome)}" ${i?'':'disabled'}><svg><use href="#i-cima"/></svg></button><button data-a="baixo" aria-label="Descer ${esc(x.nome)}" ${i<c.length-1?'':'disabled'}><svg><use href="#i-baixo"/></svg></button><button data-a="editar" aria-label="Editar ${esc(x.nome)}"><svg><use href="#i-lapis"/></svg></button></div></li>`});
+  $('lista').innerHTML=h||`<li class="vazio"><p>Esta peça ainda não tem sons.</p><p>Arraste os áudios para cá ou use "Adicionar áudios" no modo Montar.</p></li>`;
+  const p=c[ponteiro],s=c[ponteiro+1];
+  $('prox').innerHTML=p?`<div class="apoio">Próximo, ${ponteiro+1} de ${c.length}${p.cena?' · '+esc(p.cena):''}</div><div class="linha">${esc(p.deixa||p.nome)}</div><div class="corta"><b>${esc(p.nome)}</b> <span class="apoio">${esc(detalhe(p))}</span></div>${s?`<div class="apoio corta" style="margin-top:8px">Depois: ${esc(s.nome)}</div>`:''}`
+    :`<div class="linha">${c.length?'Fim do roteiro':'Roteiro vazio'}</div><div class="apoio">${c.length?'Volte ao início para passar de novo.':'Adicione sons para começar.'}</div>`;
+  $('go').disabled=!p;pintarPads();pintarVozes();
+  for(const x of c.slice(ponteiro,ponteiro+3))if(x.src!=='parar'&&ctx)carregar(x.src).catch(()=>{});
+}
+function mostrarProx(){const e=document.querySelector('.som.prox');if(e)e.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function pintarPads(){
+  $('pads').innerHTML=conf.pads.map((p,i)=>`<div class="pad" data-id="${p.id}"><button data-pad="${p.id}" title="${esc(p.nome)}"><span>${esc(p.nome)}</span>${i<10?`<kbd>${(i+1)%10}</kbd>`:''}</button><button class="ed so-edita" data-pe="${p.id}" aria-label="Editar ${esc(p.nome)}"><svg><use href="#i-lapis"/></svg></button></div>`).join('')}
+function pintarVozes(){
+  const l=[...vozes],ids=new Set(l.map(v=>v.id));
+  document.querySelectorAll('.pad').forEach(e=>e.classList.toggle('on',ids.has(e.dataset.id)));
+  document.querySelectorAll('.som').forEach(e=>e.classList.toggle('tocando',ids.has(e.dataset.id)));
+  $('tocando').innerHTML=l.length?'<h2>Tocando agora</h2>':'<div class="apoio">Nenhum som tocando</div>';
+  for(const v of l){const d=document.createElement('div');d.className='voz';d.innerHTML=`<span class="t">${esc(v.nome)}${v.saindo?' (saindo)':''}</span><span class="r"></span><button>Parar</button><div class="bar"><i></i></div>`;
+    d.querySelector('button').onclick=()=>parar(v,v.out);v.r=d.querySelector('.r');v.b=d.querySelector('i');$('tocando').append(d)}
+  if(l.length&&!raf)raf=requestAnimationFrame(quadro)}
+let raf=0;function quadro(){raf=0;for(const v of vozes)if(v.r){const p=pos(v);v.r.textContent=v.loop?'repete':tempo(v.dur-p);v.b.style.transform=`scaleX(${p/v.dur||0})`}if(vozes.size)raf=requestAnimationFrame(quadro)}
+
+/* ---------- Operação ---------- */
+async function go(){
+  const n=performance.now();if(n-ultimoGo<400)return;const c=peca.cues[ponteiro];if(!c)return;ultimoGo=n;ponteiro++;pintar();mostrarProx();luz();
+  const antes=[...vozes].filter(v=>v.tipo==='cue');
+  if(c.src==='parar'){antes.forEach(v=>parar(v,c.out));return}
+  try{const v=await tocar({...c,tipo:'cue'});if(v&&c.troca)antes.forEach(x=>parar(x,x.out));erros.delete(c.id)}
+  catch(e){erros.add(c.id);pintar();falha(c,'o áudio não abriu')}}
+async function pad(id){const p=conf.pads.find(x=>x.id===id);if(!p)return;const l=[...vozes].filter(v=>v.id===id&&!v.saindo);
+  if(p.loop&&l.length){l.forEach(v=>parar(v,p.out));return}
+  try{await tocar({...p,tipo:'pad'})}catch(e){falha(p,'o áudio não abriu')}}
+let trava;async function luz(){try{if(!trava||trava.released)trava=await navigator.wakeLock.request('screen')}catch{}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&trava)luz()});
+addEventListener('beforeunload',e=>{if(vozes.size)e.preventDefault()});
+
+document.addEventListener('keydown',e=>{
+  if(document.querySelector('dialog[open]')){return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  const campo=e.target.matches('select,input:not([type=range])');
+  if(e.key==='Escape'){e.preventDefault();pararTudo(.03);return}
+  if(campo)return;
+  if(e.code==='Space'){e.preventDefault();if(!e.repeat)go();return}
+  if(e.repeat)return;
+  if(e.key==='f'||e.key==='F')pararTudo(3);
+  else if(/^\d$/.test(e.key)){const p=conf.pads[(+e.key+9)%10];if(p)pad(p.id)}
+  else if((e.key==='ArrowDown'||e.key==='ArrowUp')&&e.target.type!=='range'){e.preventDefault();ponteiro=Math.max(0,Math.min(peca.cues.length,ponteiro+(e.key==='ArrowDown'?1:-1)));pintar();mostrarProx()}
+});
+document.addEventListener('keyup',e=>{if(e.code==='Space'&&e.target.tagName==='BUTTON'&&!document.querySelector('dialog[open]'))e.preventDefault()});
+$('go').onclick=go;$('b-fade').onclick=()=>pararTudo(3);$('b-panico').onclick=()=>pararTudo(.03);
+$('b-inicio').onclick=()=>{ponteiro=0;pintar();mostrarProx()};
+$('pads').onclick=e=>{const b=e.target.closest('button');if(!b)return;b.dataset.pad?pad(b.dataset.pad):editar('pad',conf.pads.find(p=>p.id===b.dataset.pe))};
+$('mestre').oninput=e=>{conf.mestre=+e.target.value;if(ctx)busMestre.gain.setTargetAtTime((conf.mestre/100)**2,ctx.currentTime,.02)};
+$('volcor').oninput=e=>{conf.volcor=+e.target.value;if(ctx)busPad.gain.setTargetAtTime((conf.volcor/100)**2,ctx.currentTime,.02)};
+$('mestre').onchange=$('volcor').onchange=salvarConf;
+function modo(ed){document.body.classList.toggle('edita',ed);$('m-edita').setAttribute('aria-pressed',ed);$('m-opera').setAttribute('aria-pressed',!ed);if(!ed){motor();ctx.resume();luz()}if(peca)pintar()}
+$('m-edita').onclick=()=>modo(true);$('m-opera').onclick=()=>modo(false);
+function visual(f){conf.foco=f;document.body.classList.toggle('foco',f);$('v-foco').setAttribute('aria-pressed',f);$('v-lista').setAttribute('aria-pressed',!f)}
+$('v-foco').onclick=()=>{visual(true);salvarConf()};$('v-lista').onclick=()=>{visual(false);salvarConf();mostrarProx()};
+
+/* ---------- Montagem ---------- */
+function mover(de,para){const c=peca.cues,alvo=c[ponteiro];if(para<0||para>=c.length||de===para)return;const[x]=c.splice(de,1);c.splice(para,0,x);if(alvo)ponteiro=c.indexOf(alvo);salvarPeca();pintar()}
+$('lista').onclick=e=>{const li=e.target.closest('.som');if(!li)return;const i=+li.dataset.i,b=e.target.closest('button');
+  if(!b){ponteiro=i;pintar();return}
+  if(b.dataset.a==='cima')mover(i,i-1);else if(b.dataset.a==='baixo')mover(i,i+1);else editar('cue',peca.cues[i])};
+let arrasta=null;
+$('lista').ondragstart=e=>{const li=e.target.closest('.som');if(li){arrasta=+li.dataset.i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain','som')}};
+const limpaAlvo=()=>document.querySelectorAll('.alvo').forEach(x=>x.classList.remove('alvo'));
+$('lista').ondragover=e=>{if(arrasta===null)return;e.preventDefault();limpaAlvo();const li=e.target.closest('.som');if(li)li.classList.add('alvo')};
+$('lista').ondrop=e=>{if(arrasta===null)return;e.preventDefault();const li=e.target.closest('.som');if(li){const p=+li.dataset.i;mover(arrasta,p>arrasta?p-1:p)}};
+$('lista').ondragend=()=>{arrasta=null;limpaAlvo()};
+const temArq=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');
+addEventListener('dragover',e=>{if(temArq(e)){e.preventDefault();if(!document.querySelector('dialog[open]'))document.body.classList.add('solta')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('solta')});
+addEventListener('drop',e=>{document.body.classList.remove('solta');if(temArq(e)){e.preventDefault();if(!document.querySelector('dialog[open]'))adicionar(e.dataTransfer.files)}});
+
+function medir(blob){return new Promise((ok,no)=>{const u=URL.createObjectURL(blob),a=new Audio,f=(g,v)=>{clearTimeout(t);URL.revokeObjectURL(u);g(v)},t=setTimeout(()=>f(no,Error('tempo')),15000);
+  a.preload='metadata';a.onerror=()=>f(no,Error('formato'));a.onloadedmetadata=()=>{if(isFinite(a.duration))f(ok,a.duration);else{a.ondurationchange=()=>isFinite(a.duration)&&f(ok,a.duration);a.currentTime=1e7}};a.src=u})}
+async function guardar(file){const dur=await medir(file);const id=novoId();if(!await persistir(()=>gravar('audios',id,{id,nome:file.name,dur,blob:file})))throw Error('espaço');return{src:'aud:'+id,arq:file.name,dur}}
+const semExt=n=>n.replace(/\.[^.]+$/,'').replace(/_/g,' ');
+async function adicionar(files){const ruins=[];let n=0;const dest=peca;
+  for(const f of files)try{const a=await guardar(f);dest.cues.push(cue({nome:semExt(f.name),...a,troca:a.dur>15,cena:dest.cues.length?dest.cues[dest.cues.length-1].cena:''}));n++}catch(e){ruins.push(f.name)}
+  if(n)await persistir(()=>gravar('pecas',dest.id,dest));pintar();if(n&&navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  avisar((n?`${n} ${n>1?'sons adicionados':'som adicionado'}. `:'')+(ruins.length?`Não consegui abrir: ${ruins.join(', ')}. Use MP3 ou WAV.`:''))}
+$('b-arqs').onclick=()=>$('arqs').click();$('arqs').onchange=async e=>{const f=[...e.target.files];e.target.value='';if(f.length)await adicionar(f)};
+$('b-som').onclick=()=>editar('cue',null);$('b-pad').onclick=()=>editar('pad',null);
+
+let ed=null,previa=null;
+function editar(tipo,x){
+  ed={tipo,orig:x,d:x?{...x}:cue({nome:'',src:tipo==='pad'?'':'gen:chuva',out:tipo==='pad'?1:2,cena:tipo==='cue'&&peca.cues.length?peca.cues[peca.cues.length-1].cena:''})};
+  const d=ed.d;$('ds-tit').textContent=(x?'Editar ':'Novo ')+(tipo==='pad'?'coringa':'som');
+  $('so-cue').hidden=$('l-troca').hidden=tipo==='pad';$('f-del').hidden=!x;
+  $('f-nome').value=d.nome;$('f-deixa').value=d.deixa||'';$('f-cena').value=d.cena||'';$('f-vol').value=d.vol;$('f-loop').checked=d.loop;$('f-troca').checked=d.troca;$('f-in').value=d.in;$('f-out').value=d.out;
+  opcoes();$('d-som').showModal()}
+function opcoes(){const d=ed.d;$('f-src').innerHTML=(d.src.startsWith('aud:')?`<option value="${d.src}">Meu arquivo: ${esc(d.arq)}</option>`:d.src?'':'<option value="">Escolha um som</option>')
+  +(ed.tipo==='cue'?'<option value="parar">Nenhum: só tirar os sons anteriores</option>':'')+`<optgroup label="Sons do aplicativo">${Object.entries(G).map(([k,g])=>`<option value="gen:${k}">${g[0]}</option>`).join('')}</optgroup>`;$('f-src').value=d.src;atual()}
+function atual(){const p=$('f-src').value==='parar';$('so-audio').hidden=$('l-in').hidden=p;$('f-ouvir').disabled=p||!$('f-src').value;$('f-volt').textContent=$('f-vol').value+'%'}
+$('f-src').onchange=()=>{const s=$('f-src').value;ed.d.src=s;ed.d.dur=0;if(s.startsWith('gen:')){$('f-loop').checked=!!G[s.slice(4)][1]}pararPrevia();atual()};
+$('f-vol').oninput=()=>{atual();if(previa&&!previa.saindo){previa.g.gain.cancelScheduledValues(0);previa.g.gain.value=($('f-vol').value/100)**2}};
+$('f-arq').onclick=()=>$('arq1').click();
+$('arq1').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!ed)return;const este=ed;try{const a=await guardar(f);if(ed!==este)return;pararPrevia();Object.assign(ed.d,a);if(!$('f-nome').value.trim())$('f-nome').value=semExt(f.name);opcoes()}catch{este.falhou=1;$('d-som').querySelector('h2').textContent='Esse arquivo não abriu. Use MP3 ou WAV.'}};
+const num=(id)=>Math.max(0,Math.min(60,parseFloat($(id).value)||0));
+function colher(){const d=ed.d;d.src=$('f-src').value;d.nome=$('f-nome').value.trim()||(d.src==='parar'?'Tirar os sons':d.src.startsWith('gen:')?G[d.src.slice(4)][0]:semExt(d.arq||'Som'));d.deixa=$('f-deixa').value.trim();d.cena=$('f-cena').value.trim();d.vol=+$('f-vol').value;d.loop=$('f-loop').checked;d.troca=$('f-troca').checked;d.in=num('f-in');d.out=num('f-out');return d}
+function pararPrevia(){if(previa){parar(previa,.1);previa=null}$('f-ouvir').textContent='Ouvir'}
+$('f-ouvir').onclick=async()=>{if(previa){pararPrevia();return}const este=ed;try{const v=await tocar({...colher(),id:'previa',tipo:ed.tipo});if(!v)return;if(ed!==este){parar(v,.03);return}previa=v;$('f-ouvir').textContent='Parar';v.aoFim=()=>{if(previa===v){previa=null;$('f-ouvir').textContent='Ouvir'}}}catch{$('ds-tit').textContent='Esse áudio não abriu. Escolha outro arquivo.'}};
+$('f-salva').onclick=async()=>{const d=colher();if(!d.src){$('f-src').focus();return}const{tipo,orig}=ed;
+  if(d.src!=='parar'&&!d.dur)try{d.dur=(await carregar(d.src)).dur}catch{}
+  if(orig)Object.assign(orig,d);else(tipo==='pad'?conf.pads:peca.cues).push(d);
+  erros.delete(d.id);tipo==='pad'?salvarConf():salvarPeca();$('d-som').close();pintar();avisar(tipo==='pad'?'Coringa salvo':'Som salvo')};
+$('d-som').querySelector('form').onsubmit=e=>{e.preventDefault();$('f-salva').click()};
+$('d-som').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')){e.preventDefault();$('f-salva').click()}});
+$('f-cancela').onclick=()=>$('d-som').close();$('d-som').onclose=()=>{pararPrevia();ed=null};
+$('f-del').onclick=()=>{const{tipo,orig}=ed,dono=peca,l=tipo==='pad'?conf.pads:dono.cues,i=l.indexOf(orig);l.splice(i,1);if(tipo==='cue'&&i<ponteiro)ponteiro--;
+  const s=()=>tipo==='pad'?salvarConf():persistir(()=>gravar('pecas',dono.id,dono));s();$('d-som').close();pintar();avisar(`"${orig.nome}" excluído`,'Desfazer',()=>{l.splice(i,0,orig);if(tipo==='cue'&&dono===peca&&i<ponteiro)ponteiro++;s();pintar()})};
+
+/* ---------- Peças e backup ---------- */
+function abrirPeca(p){peca=p;ponteiro=0;conf.atual=p.id;salvarConf();pintar()}
+$('pecas').onchange=e=>{const p=pecas.find(x=>x.id===e.target.value);pararTudo(.5);abrirPeca(p);e.target.blur()};
+$('b-menu').onclick=()=>{$('p-nome').value=peca.nome;$('d-menu').showModal()};$('p-fecha').onclick=()=>$('d-menu').close();
+$('p-nome').onchange=()=>{peca.nome=$('p-nome').value.trim()||'Peça sem nome';salvarPeca();pintar()};
+$('p-nova').onclick=()=>{const p={id:novoId(),nome:'Nova peça',criada:Date.now(),cues:[]};pecas.push(p);pararTudo(.5);abrirPeca(p);salvarPeca();modo(true);$('p-nome').value=p.nome;$('p-nome').focus();$('p-nome').select()};
+function confirmar(t,p,b,fn){$('c-t').textContent=t;$('c-p').textContent=p;$('c-sim').textContent=b;$('c-sim').onclick=()=>{$('d-conf').close();fn()};$('d-conf').showModal()}
+$('c-nao').onclick=()=>$('d-conf').close();
+$('p-del').onclick=()=>confirmar(`Excluir "${peca.nome}"?`,'O roteiro desta peça será apagado deste computador e não dá para desfazer.','Excluir peça',()=>{const x=peca;pararTudo(.5);pecas.splice(pecas.indexOf(x),1);persistir(()=>apagar('pecas',x.id));if(!pecas.length){const p={id:novoId(),nome:'Nova peça',criada:Date.now(),cues:[]};pecas.push(p);persistir(()=>gravar('pecas',p.id,p))}abrirPeca(pecas[0]);$('d-menu').close()});
+const usados=()=>new Set([...pecas.flatMap(p=>p.cues),...conf.pads].filter(x=>x.src.startsWith('aud:')).map(x=>x.src.slice(4)));
+const MAGIA='SONOPLASTIA1';
+async function backup(){const au=[],partes=[];for(const id of usados()){const a=await ler('audios',id);if(a){au.push({id,nome:a.nome,dur:a.dur,tipo:a.blob.type,tam:a.blob.size});partes.push(a.blob)}}
+  const j=new TextEncoder().encode(JSON.stringify({pecas,pads:conf.pads,audios:au})),n=new Uint8Array(4);new DataView(n.buffer).setUint32(0,j.length);return new Blob([MAGIA,n,j,...partes])}
+$('p-exp').onclick=async()=>{try{const u=URL.createObjectURL(await backup()),a=document.createElement('a');a.href=u;a.download='backup-'+new Date().toLocaleDateString('sv')+'.sonoplastia';a.click();setTimeout(()=>URL.revokeObjectURL(u),60000);$('d-menu').close();avisar('Backup baixado')}catch(e){console.error(e);$('d-menu').close();avisar('Não consegui gerar o backup. Tente de novo.')}};
+$('p-imp').onclick=()=>$('arqb').click();
+async function restaurar(f){const cab=new Uint8Array(await f.slice(0,16).arrayBuffer());if(new TextDecoder().decode(cab.slice(0,12))!==MAGIA)throw Error('formato');
+  const n=new DataView(cab.buffer).getUint32(12),d=JSON.parse(await f.slice(16,16+n).text());let p=16+n;const tr=new Map;
+  if(d.audios.reduce((s,a)=>s+a.tam,p)>f.size)throw Error('incompleto');
+  for(const a of d.audios){const id=novoId();const blob=new Blob([await f.slice(p,p+a.tam).arrayBuffer()],{type:a.tipo});await gravar('audios',id,{id,nome:a.nome,dur:a.dur,blob});tr.set('aud:'+a.id,'aud:'+id);p+=a.tam}
+  const m=x=>({...x,id:novoId(),src:tr.get(x.src)||x.src});let prim;
+  for(const q of d.pecas){const r={...q,id:novoId(),nome:pecas.some(z=>z.nome===q.nome)?q.nome+' (restaurada)':q.nome,cues:q.cues.map(m)};await gravar('pecas',r.id,r);pecas.push(r);prim=prim||r}
+  for(const x of d.pads)if(x.src.startsWith('aud:')&&!conf.pads.some(y=>y.nome===x.nome))conf.pads.push(m(x));
+  if(prim)abrirPeca(prim);return d.pecas.length}
+$('arqb').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let t;try{const n=await restaurar(f);t=`Backup restaurado: ${n} ${n>1?'peças':'peça'}`}catch(x){console.error(x);t='Esse arquivo não é um backup válido ou está incompleto.'}$('d-menu').close();avisar(t)};
+
+/* ---------- Início ---------- */
+(async()=>{
+  try{db=await abrir()}catch(e){alerta('Este navegador não está deixando salvar. Tudo funciona, mas se perde ao fechar. Abra no Chrome ou Edge, fora da janela anônima.')}
+  try{Object.assign(conf,await ler('conf','conf')||{});pecas=await todos('pecas')}catch(e){alerta('Não consegui ler as peças salvas. Recarregue a página antes de fazer mudanças.')}
+  pecas.sort((a,b)=>(a.criada||0)-(b.criada||0));
+  if(!conf.pads)conf.pads=PADS0.map(k=>({id:novoId(),nome:G[k][0],src:'gen:'+k,vol:80,loop:!!G[k][1],in:G[k][1]?1:0,out:G[k][1]?2:1}));
+  if(!pecas.length){const p=exemplo();pecas.push(p);await persistir(()=>gravar('pecas',p.id,p))}
+  $('mestre').value=conf.mestre;$('volcor').value=conf.volcor;visual(conf.foco);modo(true);abrirPeca(pecas.find(p=>p.id===conf.atual)||pecas[0]);
+  try{const u=usados();for(const k of await chaves('audios'))if(!u.has(k))await apagar('audios',k)}catch{}
+  for(const k of PADS0){await new Promise(r=>setTimeout(r,30));await carregar('gen:'+k).catch(()=>{})}
+  let m=false;for(const c of peca.cues)if(!c.dur&&c.src.startsWith('gen:')){c.dur=(await carregar(c.src)).dur;m=true}
+  if(m){salvarPeca();pintar()}
+  document.body.dataset.pronto=1;
+})();
+</script>
+</body>
+</html>
